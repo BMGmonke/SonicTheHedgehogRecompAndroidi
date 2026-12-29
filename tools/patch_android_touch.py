@@ -26,11 +26,12 @@ new_setup = """        // Larger invisible touch targets surround the artwork; t
         key(pad,"C",KeyEvent.KEYCODE_C,Gravity.BOTTOM|Gravity.RIGHT,184,166);
         key(pad,"START",KeyEvent.KEYCODE_ENTER,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,0,42);
         key(pad,"MENU",KeyEvent.KEYCODE_ESCAPE,Gravity.TOP|Gravity.LEFT,18,18);
-        // Android maps these to the runner's existing keyboard shortcuts:
+        // Custom-feature buttons stay in a dedicated row at the TOP-RIGHT.
+        // 80x72dp touch targets leave MENU clear on the top-left.
         // F7 = save-state browser, F8 = rewind, Tab = hold for fast-forward.
-        key(pad,"STATES",KeyEvent.KEYCODE_F7,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,0,142);
-        key(pad,"REWIND",KeyEvent.KEYCODE_F8,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,112,142);
-        key(pad,"FAST",KeyEvent.KEYCODE_TAB,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,-112,142);"""
+        key(pad,"STATES",KeyEvent.KEYCODE_F7,Gravity.TOP|Gravity.RIGHT,168,8);
+        key(pad,"REWIND",KeyEvent.KEYCODE_F8,Gravity.TOP|Gravity.RIGHT,88,8);
+        key(pad,"FAST",KeyEvent.KEYCODE_TAB,Gravity.TOP|Gravity.RIGHT,8,8);"""
 
 if s.count(old_setup) != 1:
     raise SystemExit(f"Expected one original touch-control layout block; found {s.count(old_setup)}.")
@@ -46,10 +47,12 @@ new_key = """    private void key(FrameLayout pad,String text,int code,int gravi
         FrameLayout hitbox=new FrameLayout(this);
         hitbox.setFocusable(false);
         hitbox.setClickable(true);
-        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(dp(96),dp(88),gravity);
+        boolean top=(gravity&Gravity.VERTICAL_GRAVITY_MASK)==Gravity.TOP;
+        int hitW=top?80:96, hitH=top?72:88;
+        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(dp(hitW),dp(hitH),gravity);
         if((gravity&Gravity.HORIZONTAL_GRAVITY_MASK)==Gravity.RIGHT)pos.rightMargin=dp(side);
         else if((gravity&Gravity.HORIZONTAL_GRAVITY_MASK)==Gravity.LEFT)pos.leftMargin=dp(side);
-        pos.bottomMargin=dp(bottom);
+        if(top)pos.topMargin=dp(bottom); else pos.bottomMargin=dp(bottom);
         pad.addView(hitbox,pos);
         if((gravity&Gravity.HORIZONTAL_GRAVITY_MASK)==Gravity.CENTER_HORIZONTAL)
             hitbox.setTranslationX((float)dp(side));
@@ -61,7 +64,7 @@ new_key = """    private void key(FrameLayout pad,String text,int code,int gravi
         button.setAlpha(.58f);
         button.setFocusable(false);
         button.setClickable(false);
-        FrameLayout.LayoutParams art=new FrameLayout.LayoutParams(dp(64),dp(52),Gravity.CENTER);
+        FrameLayout.LayoutParams art=new FrameLayout.LayoutParams(dp(top?56:64),dp(top?44:52),Gravity.CENTER);
         hitbox.addView(button,art);
 
         hitbox.setOnTouchListener((v,event) -> {
