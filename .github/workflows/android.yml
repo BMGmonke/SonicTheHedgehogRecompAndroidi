@@ -57,6 +57,25 @@ jobs:
           print("Verified Sonic 1 JUE REV00.")
           PY
 
+      - name: Patch SDL2 launcher test visibility typo
+        run: |
+          set -euo pipefail
+          FILE="recomp-ui/src/common/launcher_platform_sdl2.c"
+          test -f "$FILE"
+          python - "$FILE" <<'PY'
+          from pathlib import Path
+          import sys
+          p = Path(sys.argv[1])
+          s = p.read_text()
+          old = "    if (!test_hidden)\n"
+          new = "    if (!s_hidden_window && !launcher_test_hidden())\n"
+          count = s.count(old)
+          if count != 1:
+              raise SystemExit(f"Expected exactly one stale test_hidden condition; found {count}.")
+          p.write_text(s.replace(old, new, 1))
+          print("Patched SDL2 launcher visibility condition.")
+          PY
+
       - name: Build native Android ARM64 APK with touch controls
         run: |
           python segagenesisrecomp/tools/build_title.py \
