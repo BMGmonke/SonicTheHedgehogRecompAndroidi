@@ -85,15 +85,7 @@ jobs:
 
       - name: Build native Android ARM64 APK with touch controls
         run: |
-          python segagenesisrecomp/tools/build_title.py \\
-            --title . \\
-            --platform android \\
-            --rom "rom/sonic1.gen" \\
-            --build-dir "$RUNNER_TEMP/build/sonic1-android" \\
-            --android-sdk "$ANDROID_HOME" \\
-            --android-abi arm64-v8a \\
-            --profile release \\
-            --jobs 3
+          python segagenesisrecomp/tools/build_title.py --title . --platform android --rom "rom/sonic1.gen" --build-dir "$RUNNER_TEMP/build/sonic1-android" --android-sdk "$ANDROID_HOME" --android-abi arm64-v8a --profile release --jobs 3
 
       - name: Sign APK with Android debug certificate
         run: |
