@@ -69,8 +69,8 @@ jobs:
           import sys
           p = Path(sys.argv[1])
           s = p.read_text()
-          old = "    if (!test_hidden)\\n"
-          new = "    if (!s_hidden_window && !launcher_test_hidden())\\n"
+          old = "if (!test_hidden)"
+          new = "if (!s_hidden_window && !launcher_test_hidden())"
           count = s.count(old)
           if count != 1:
               raise SystemExit(f"Expected exactly one stale test_hidden condition; found {count}.")
