@@ -67,8 +67,8 @@ jobs:
           import sys
           p = Path(sys.argv[1])
           s = p.read_text()
-          old = "    if (!test_hidden)\n"
-          new = "    if (!s_hidden_window && !launcher_test_hidden())\n"
+          old = "    if (!test_hidden)\\n"
+          new = "    if (!s_hidden_window && !launcher_test_hidden())\\n"
           count = s.count(old)
           if count != 1:
               raise SystemExit(f"Expected exactly one stale test_hidden condition; found {count}.")
@@ -78,27 +78,47 @@ jobs:
 
       - name: Build native Android ARM64 APK with touch controls
         run: |
-          python segagenesisrecomp/tools/build_title.py \
-            --title . \
-            --platform android \
-            --rom "rom/sonic1.gen" \
-            --build-dir "$RUNNER_TEMP/build/sonic1-android" \
-            --android-sdk "$ANDROID_HOME" \
-            --android-abi arm64-v8a \
-            --profile release \
+          python segagenesisrecomp/tools/build_title.py \\
+            --title . \\
+            --platform android \\
+            --rom "rom/sonic1.gen" \\
+            --build-dir "$RUNNER_TEMP/build/sonic1-android" \\
+            --android-sdk "$ANDROID_HOME" \\
+            --android-abi arm64-v8a \\
+            --profile release \\
             --jobs 3
 
-      - name: Locate APK
-        id: apk
+      - name: Sign APK with Android debug certificate
         run: |
+          set -euo pipefail
           APK="$(find "$RUNNER_TEMP/build/sonic1-android/gradle/outputs/apk" -type f -name '*.apk' -print -quit)"
           test -n "$APK"
-          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          KEYSTORE="$RUNNER_TEMP/sonic1-debug.keystore"
+          ALIGNED="$RUNNER_TEMP/Sonic1Recomp-Android-arm64-aligned.apk"
+          SIGNED="$RUNNER_TEMP/Sonic1Recomp-Android-arm64.apk"
+          keytool -genkeypair -noprompt \\
+            -keystore "$KEYSTORE" \\
+            -storepass android \\
+            -keypass android \\
+            -alias androiddebugkey \\
+            -dname "CN=Android Debug,O=Android,C=US" \\
+            -keyalg RSA -keysize 2048 -validity 10000
+          "$BUILD_TOOLS/zipalign" -p -f 4 "$APK" "$ALIGNED"
+          "$BUILD_TOOLS/apksigner" sign \\
+            --ks "$KEYSTORE" \\
+            --ks-key-alias androiddebugkey \\
+            --ks-pass pass:android \\
+            --key-pass pass:android \\
+            --out "$SIGNED" "$ALIGNED"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$SIGNED"
+          echo "path=$SIGNED" >> "$GITHUB_OUTPUT"
+        id: apk
 
-      - name: Upload APK
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: Sonic1Recomp-Android-arm64
+          name: Sonic1Recomp-Android-arm64-signed
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 14
