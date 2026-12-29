@@ -40,17 +40,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build build-essential
 
-      - name: Fetch and verify privately supplied Sonic 1 ROM
-        env:
-          SONIC1_ROM_URL: ${{ secrets.SONIC1_ROM_URL }}
+      - name: Verify Sonic 1 ROM from repository
         run: |
           set -euo pipefail
-          if [ -z "${SONIC1_ROM_URL:-}" ]; then
-            echo "::error::Add SONIC1_ROM_URL as a repository Actions secret before running this workflow."
-            exit 1
-          fi
-          curl --fail --location --silent --show-error "$SONIC1_ROM_URL" -o "$RUNNER_TEMP/sonic1.gen"
-          python - "$RUNNER_TEMP/sonic1.gen" <<'PY'
+          ROM="rom/sonic1.gen"
+          test -f "$ROM" || { echo "::error::Upload rom/sonic1.gen first."; exit 1; }
+          python - "$ROM" <<'PY'
           import pathlib, sys, zlib
           rom = pathlib.Path(sys.argv[1]).read_bytes()
           crc = f"{zlib.crc32(rom) & 0xffffffff:08X}"
@@ -64,7 +59,7 @@ jobs:
           python segagenesisrecomp/tools/build_title.py \
             --title . \
             --platform android \
-            --rom "$RUNNER_TEMP/sonic1.gen" \
+            --rom "rom/sonic1.gen" \
             --build-dir "$RUNNER_TEMP/build/sonic1-android" \
             --android-sdk "$ANDROID_HOME" \
             --android-abi arm64-v8a \
