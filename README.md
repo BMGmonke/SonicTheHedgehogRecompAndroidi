@@ -232,3 +232,14 @@ ROM files are NOT included — you must provide your own legally obtained copy.
 ## QA
 
 [TheGabeMaster29](https://github.com/TheGabeMaster29) — QA testing.
+
+## Android ARM64 build
+
+This fork includes the shared Genesis Android host, including on-screen touch
+controls, external gamepad support, the Android ROM picker and an ARM64 APK
+build workflow. The original Sonic 1 JUE REV00 ROM is imported by the player
+on first launch and is never included in the APK.
+
+See [Android build instructions](docs/ANDROID_BUILD.md). The GitHub Actions
+workflow is available under **Actions → Android ARM64 APK** after configuring
+the private `SONIC1_ROM_URL` repository secret.
