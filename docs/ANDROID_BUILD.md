@@ -1,27 +1,23 @@
 # Android ARM64 build
 
-This fork uses the shared Genesis Android host. The host supplies the Android
-launcher, SDL2 runtime, document picker, external-controller support and
-on-screen touch controls. The title-specific Android metadata is in
-`android/game.gradle`.
+This fork builds a native ARM64 Android APK from the Sonic 1 static-recompilation
+project. The Android host provides the launcher, SDL2 runtime, ROM picker,
+external-controller support and on-screen touch controls.
 
 ## Build with GitHub Actions
 
-The ROM is deliberately not committed or packaged in this repository.
+1. Keep your legally obtained Sonic 1 JUE REV00 ROM available as
+   `rom/sonic1.gen` in a **private repository only**. Do not commit a ROM to a
+   public repository.
+2. Open **Actions → Android ARM64 APK → Run workflow**.
+3. Wait for the workflow to finish successfully.
+4. Open the completed run and download the
+   `Sonic1Recomp-Android-arm64` artifact.
 
-1. Store your own supported Sonic 1 JUE REV00 ROM at a private HTTPS location
-   that provides a direct download.
-2. In this repository, open **Settings → Secrets and variables → Actions**.
-3. Add a repository secret named `SONIC1_ROM_URL` containing that private
-   direct-download URL. Do not put the ROM or its URL in a public issue,
-   workflow input, commit, or log.
-4. Open **Actions → Android ARM64 APK → Run workflow**.
-5. Download the `Sonic1Recomp-Android-arm64` artifact when the run succeeds.
+The workflow checks the ROM size and CRC32 before compiling. The build uses the
+ROM to generate native game code; the original ROM is not intended to be
+distributed as part of the APK. The APK is built for `arm64-v8a`.
 
-The workflow verifies the expected 512 KiB ROM (CRC32 `F9394E97`) before
-building. The APK asks the player to import the ROM on first launch; the ROM
-is not bundled into the APK.
-
-The shared engine owns Android touch controls and the Android activity. The
-APK build itself does not prove device compatibility; test it on the target
-phone and report any launch/input/audio issues.
+A successful CI build confirms compilation and APK packaging, but does not
+prove compatibility on every Android device. Test installation, touch input,
+audio and gameplay on the target phone.
