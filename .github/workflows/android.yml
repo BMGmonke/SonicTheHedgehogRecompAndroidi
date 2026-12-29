@@ -96,20 +96,9 @@ jobs:
           KEYSTORE="$RUNNER_TEMP/sonic1-debug.keystore"
           ALIGNED="$RUNNER_TEMP/Sonic1Recomp-Android-arm64-aligned.apk"
           SIGNED="$RUNNER_TEMP/Sonic1Recomp-Android-arm64.apk"
-          keytool -genkeypair -noprompt \\
-            -keystore "$KEYSTORE" \\
-            -storepass android \\
-            -keypass android \\
-            -alias androiddebugkey \\
-            -dname "CN=Android Debug,O=Android,C=US" \\
-            -keyalg RSA -keysize 2048 -validity 10000
+          keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
           "$BUILD_TOOLS/zipalign" -p -f 4 "$APK" "$ALIGNED"
-          "$BUILD_TOOLS/apksigner" sign \\
-            --ks "$KEYSTORE" \\
-            --ks-key-alias androiddebugkey \\
-            --ks-pass pass:android \\
-            --key-pass pass:android \\
-            --out "$SIGNED" "$ALIGNED"
+          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "$SIGNED" "$ALIGNED"
           "$BUILD_TOOLS/apksigner" verify --verbose "$SIGNED"
           echo "path=$SIGNED" >> "$GITHUB_OUTPUT"
         id: apk
