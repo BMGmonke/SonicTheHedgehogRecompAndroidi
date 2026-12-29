@@ -1,0 +1,87 @@
+name: Android ARM64 APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out Sonic 1 and pinned submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and NDK
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.1.12297006"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Install host build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build build-essential
+
+      - name: Fetch and verify privately supplied Sonic 1 ROM
+        env:
+          SONIC1_ROM_URL: ${{ secrets.SONIC1_ROM_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SONIC1_ROM_URL:-}" ]; then
+            echo "::error::Add SONIC1_ROM_URL as a repository Actions secret before running this workflow."
+            exit 1
+          fi
+          curl --fail --location --silent --show-error "$SONIC1_ROM_URL" -o "$RUNNER_TEMP/sonic1.gen"
+          python - "$RUNNER_TEMP/sonic1.gen" <<'PY'
+          import pathlib, sys, zlib
+          rom = pathlib.Path(sys.argv[1]).read_bytes()
+          crc = f"{zlib.crc32(rom) & 0xffffffff:08X}"
+          if len(rom) != 524288 or crc != "F9394E97":
+              raise SystemExit(f"Expected Sonic 1 JUE REV00 (524288 bytes, CRC32 F9394E97); got {len(rom)} bytes, CRC32 {crc}.")
+          print("Verified Sonic 1 JUE REV00.")
+          PY
+
+      - name: Build native Android ARM64 APK with touch controls
+        run: |
+          python segagenesisrecomp/tools/build_title.py \
+            --title . \
+            --platform android \
+            --rom "$RUNNER_TEMP/sonic1.gen" \
+            --build-dir "$RUNNER_TEMP/build/sonic1-android" \
+            --android-sdk "$ANDROID_HOME" \
+            --android-abi arm64-v8a \
+            --profile release \
+            --jobs 3
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK="$(find "$RUNNER_TEMP/build/sonic1-android/gradle/outputs/apk" -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sonic1Recomp-Android-arm64
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14
