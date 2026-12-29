@@ -1,6 +1,8 @@
 from pathlib import Path
 
-p = Path("platform/android/java/org/genesisrecompiled/GameActivity.java")
+p = Path("segagenesisrecomp/platform/android/java/org/genesisrecompiled/GameActivity.java")
+if not p.is_file():
+    raise SystemExit(f"Android activity source not found at expected submodule path: {p}")
 s = p.read_text()
 
 old_setup = """        key(pad,"Up",KeyEvent.KEYCODE_DPAD_UP,Gravity.BOTTOM|Gravity.LEFT,60,110);
@@ -30,10 +32,12 @@ new_setup = """        // Larger invisible touch targets surround the artwork; t
         key(pad,"REWIND",KeyEvent.KEYCODE_F8,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,112,142);
         key(pad,"FAST",KeyEvent.KEYCODE_TAB,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,-112,142);"""
 
-if old_setup not in s:
-    raise SystemExit("Touch-control layout block did not match; refusing to patch.")
+if s.count(old_setup) != 1:
+    raise SystemExit(f"Expected one original touch-control layout block; found {s.count(old_setup)}.")
 s = s.replace(old_setup, new_setup, 1)
 
+if s.count("    private void key(FrameLayout pad,") != 1 or s.count("    private void release()") != 1:
+    raise SystemExit("Expected unique key() and release() methods; refusing to patch.")
 start = s.index("    private void key(FrameLayout pad,")
 end = s.index("    private void release()", start)
 new_key = """    private void key(FrameLayout pad,String text,int code,int gravity,int side,int bottom) {
