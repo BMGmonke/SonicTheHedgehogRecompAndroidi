@@ -67,8 +67,8 @@ jobs:
           import sys
           p = Path(sys.argv[1])
           s = p.read_text()
-          old = "    if (!test_hidden)\n"
-          new = "    if (!s_hidden_window && !launcher_test_hidden())\n"
+          old = "    if (!test_hidden)\\n"
+          new = "    if (!s_hidden_window && !launcher_test_hidden())\\n"
           count = s.count(old)
           if count != 1:
               raise SystemExit(f"Expected exactly one stale test_hidden condition; found {count}.")
@@ -76,16 +76,21 @@ jobs:
           print("Patched SDL2 launcher visibility condition.")
           PY
 
+      - name: Improve Android touch controls and add extras
+        run: |
+          set -euo pipefail
+          python tools/patch_android_touch.py
+
       - name: Build native Android ARM64 APK with touch controls
         run: |
-          python segagenesisrecomp/tools/build_title.py \
-            --title . \
-            --platform android \
-            --rom "rom/sonic1.gen" \
-            --build-dir "$RUNNER_TEMP/build/sonic1-android" \
-            --android-sdk "$ANDROID_HOME" \
-            --android-abi arm64-v8a \
-            --profile release \
+          python segagenesisrecomp/tools/build_title.py \\
+            --title . \\
+            --platform android \\
+            --rom "rom/sonic1.gen" \\
+            --build-dir "$RUNNER_TEMP/build/sonic1-android" \\
+            --android-sdk "$ANDROID_HOME" \\
+            --android-abi arm64-v8a \\
+            --profile release \\
             --jobs 3
 
       - name: Sign APK with Android debug certificate
@@ -97,19 +102,19 @@ jobs:
           KEYSTORE="$RUNNER_TEMP/sonic1-debug.keystore"
           ALIGNED="$RUNNER_TEMP/Sonic1Recomp-Android-arm64-aligned.apk"
           SIGNED="$RUNNER_TEMP/Sonic1Recomp-Android-arm64.apk"
-          keytool -genkeypair -noprompt \
-            -keystore "$KEYSTORE" \
-            -storepass android \
-            -keypass android \
-            -alias androiddebugkey \
-            -dname "CN=Android Debug,O=Android,C=US" \
+          keytool -genkeypair -noprompt \\
+            -keystore "$KEYSTORE" \\
+            -storepass android \\
+            -keypass android \\
+            -alias androiddebugkey \\
+            -dname "CN=Android Debug,O=Android,C=US" \\
             -keyalg RSA -keysize 2048 -validity 10000
           "$BUILD_TOOLS/zipalign" -p -f 4 "$APK" "$ALIGNED"
-          "$BUILD_TOOLS/apksigner" sign \
-            --ks "$KEYSTORE" \
-            --ks-key-alias androiddebugkey \
-            --ks-pass pass:android \
-            --key-pass pass:android \
+          "$BUILD_TOOLS/apksigner" sign \\
+            --ks "$KEYSTORE" \\
+            --ks-key-alias androiddebugkey \\
+            --ks-pass pass:android \\
+            --key-pass pass:android \\
             --out "$SIGNED" "$ALIGNED"
           "$BUILD_TOOLS/apksigner" verify --verbose "$SIGNED"
           echo "path=$SIGNED" >> "$GITHUB_OUTPUT"
