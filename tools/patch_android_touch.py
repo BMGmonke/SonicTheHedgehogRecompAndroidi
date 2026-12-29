@@ -27,8 +27,8 @@ new_setup = """        // Larger invisible touch targets surround the artwork; t
         // Android maps these to the runner's existing keyboard shortcuts:
         // F7 = save-state browser, F8 = rewind, Tab = hold for fast-forward.
         key(pad,"STATES",KeyEvent.KEYCODE_F7,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,0,142);
-        key(pad,"REWIND",KeyEvent.KEYCODE_F8,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,dp(112),142);
-        key(pad,"FAST",KeyEvent.KEYCODE_TAB,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,-dp(112),142);"""
+        key(pad,"REWIND",KeyEvent.KEYCODE_F8,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,112,142);
+        key(pad,"FAST",KeyEvent.KEYCODE_TAB,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,-112,142);"""
 
 if old_setup not in s:
     raise SystemExit("Touch-control layout block did not match; refusing to patch.")
