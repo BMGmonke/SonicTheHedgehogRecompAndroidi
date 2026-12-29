@@ -36,7 +36,6 @@ s = s.replace(old_setup, new_setup, 1)
 
 start = s.index("    private void key(FrameLayout pad,")
 end = s.index("    private void release()", start)
-old_key = s[start:end]
 new_key = """    private void key(FrameLayout pad,String text,int code,int gravity,int side,int bottom) {
         // Wrapper is the hitbox (96x88dp); the visible button is only 64x52dp.
         // This makes presses forgiving without drawing oversized controls.
@@ -48,6 +47,8 @@ new_key = """    private void key(FrameLayout pad,String text,int code,int gravi
         else if((gravity&Gravity.HORIZONTAL_GRAVITY_MASK)==Gravity.LEFT)pos.leftMargin=dp(side);
         pos.bottomMargin=dp(bottom);
         pad.addView(hitbox,pos);
+        if((gravity&Gravity.HORIZONTAL_GRAVITY_MASK)==Gravity.CENTER_HORIZONTAL)
+            hitbox.setTranslationX((float)dp(side));
 
         Button button=new Button(this);
         button.setText(text);
